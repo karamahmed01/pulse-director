@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Working directories & transient renders
+work/
+tmp/
+.tmp/
+*.wav
+*.mp3
+*.mp4
+*.mov
+*.webm
+!examples/**/demo-preview.mp4
+!examples/**/demo-16x9-preview.mp4
+
+# OS / Editor artifacts
+.DS_Store
+Thumbs.db
+*.log

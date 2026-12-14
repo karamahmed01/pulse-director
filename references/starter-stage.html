@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, initial-scale=1.0" />
+<title>Pulse Director — Deterministic Stage Starter</title>
+<style>
+  /*
+   * Style-agnostic deterministic stage starter.
+   * Adapt :root tokens, typography, canvas dimensions, and layout layers
+   * to match the creator's creative-brief.md (any aesthetic, any aspect ratio).
+   */
+  :root {
+    --stage-w: 1080px;
+    --stage-h: 1920px;
+    --bg: #111214;
+    --ink: #f4f1ea;
+    --accent: #e0562b;
+    --scrim: rgba(17, 18, 20, 0.72);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: var(--stage-w);
+    height: var(--stage-h);
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage {
+    position: relative;
+    width: var(--stage-w);
+    height: var(--stage-h);
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .act {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Full-canvas background layer (zero empty dead space) */
+  .bg-grid {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 18px;
+    padding: 24px;
+  }
+
+  .bg-tile {
+    position: relative;
+    overflow: hidden;
+    border-radius: 6px;
+    opacity: 0.65;
+    will-change: transform, opacity;
+  }
+
+  .bg-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* Dead-center hero card & kinetic word anchor */
+  .hero-anchor {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 78%;
+    text-align: center;
+    z-index: 10;
+  }
+
+  .scrim-radial {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 120%;
+    height: 520px;
+    background: radial-gradient(ellipse at center, var(--scrim) 0%, rgba(17, 18, 20, 0) 70%);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  .anchor-word {
+    font-size: 112px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 0.98;
+    text-transform: uppercase;
+  }
+
+  .anchor-word em {
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  /* Live 12-band real FFT equalizer */
+  .eq-wrap {
+    position: absolute;
+    left: 50%;
+    bottom: 240px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    height: 110px;
+    z-index: 12;
+  }
+
+  .eq-bar {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    background: var(--accent);
+  }
+
+  #preload {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0.001;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="act-main" class="act">
+    <div class="bg-grid" id="bg-grid"></div>
+    <div class="hero-anchor" id="hero-anchor">
+      <div class="scrim-radial"></div>
+      <div class="anchor-word" id="anchor-word">PULSE<br/><em>DIRECTOR</em></div>
+    </div>
+    <div class="eq-wrap" id="eq-wrap"></div>
+  </div>
+</div>
+
+<!-- Preload all media assets here so Chromium decodes them before frame 0 -->
+<div id="preload"></div>
+
+<script>
+// Replace inline data with contents generated from work/beats.json
+const BEATS = window.__BEATS_DATA__ || {
+  fps: 30,
+  duration: 10.0,
+  pulses: [{ tf: 0.0 }, { tf: 0.5 }, { tf: 1.0 }, { tf: 1.5 }, { tf: 2.0 }],
+  strong_beats: [{ tf: 0.0 }, { tf: 1.0 }, { tf: 2.0 }],
+  spectrum_12band: []
+};
+
+const PULSES = BEATS.pulses.map((p) => p.tf);
+const STRONG = BEATS.strong_beats.map((b) => b.tf);
+const SPEC = BEATS.spectrum_12band || [];
+const FPS = BEATS.fps || 30;
+
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const invLerp = (a, b, x) => clamp((x - a) / Math.max(1e-6, b - a));
+const easeOutCubic = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const easeOutExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp(x)));
+
+function hitRecoil(t, hitTime, amp = 0.08, decay = 22.0) {
+  const dt = t - hitTime;
+  if (dt < -0.004 || dt > 0.35) return 0;
+  return amp * Math.exp(-Math.max(0, dt) * decay);
+}
+
+function pulseIndex(arr, t) {
+  let idx = -1;
+  for (let i = 0; i < arr.length; i++) {
+    if (t >= arr[i] - 0.004) idx = i;
+    else break;
+  }
+  return idx;
+}
+
+function lastPulseRecoil(arr, t, amp = 0.05) {
+  const i = pulseIndex(arr, t);
+  return i < 0 ? 0 : hitRecoil(t, arr[i], amp);
+}
+
+function globalBeatPulse(t) {
+  let maxP = 0;
+  for (let i = 0; i < STRONG.length; i++) {
+    const dt = t - STRONG[i];
+    if (dt >= -0.004 && dt < 0.22) {
+      const p = Math.exp(-Math.max(0, dt) * 20.0);
+      if (p > maxP) maxP = p;
+    }
+  }
+  return maxP;
+}
+
+// Build 12 equalizer bars once
+const eqWrap = $('eq-wrap');
+for (let i = 0; i < 12; i++) {
+  const bar = document.createElement('div');
+  bar.className = 'eq-bar';
+  eqWrap.appendChild(bar);
+}
+
+/**
+ * Pure deterministic render hook invoked by render.mjs for every frame.
+ * @param {number} t - Timestamp in seconds
+ */
+window.seek = function seek(t) {
+  const bp = globalBeatPulse(t);
+  const pr = lastPulseRecoil(PULSES, t, 0.12);
+
+  $('act-main').style.opacity = '1';
+  $('hero-anchor').style.transform =
+    `translate(-50%, -50%) scale(${(1.0 + pr + 0.03 * bp).toFixed(4)})`;
+
+  // Real 12-band FFT spectrum visualization
+  const bars = eqWrap.children;
+  if (SPEC.length > 0) {
+    const sIdx = clamp(Math.round(t * FPS), 0, SPEC.length - 1);
+    const bands = SPEC[sIdx];
+    for (let i = 0; i < bars.length; i++) {
+      const h = 14 + ((bands[i] || 0) / 99) * 90;
+      bars[i].style.height = `${h.toFixed(1)}px`;
+    }
+  } else {
+    for (let i = 0; i < bars.length; i++) {
+      const h = 16 + bp * 54 * (0.4 + 0.6 * Math.abs(Math.sin(i * 0.7 + t * 2)));
+      bars[i].style.height = `${h.toFixed(1)}px`;
+    }
+  }
+};
+
+window.seek(0);
+</script>
+</body>
+</html>
