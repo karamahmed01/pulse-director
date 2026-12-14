@@ -2,14 +2,15 @@
 
 > Built entirely with the workflow encoded into **Pulse Director**: **0 AI images**, **0 TTS voiceovers**, **0 stock SFX**, **0 video editors** — just real live Vivaldi, authentic public-domain museum prints, and deterministic code, natively composed for **both `16:9` Fullscreen Cinema (`1920x1080`) and `9:16` Vertical (`1080x1920`)**.
 
-<div align="center">
+### `16:9` Fullscreen Cinema (`70s` — Turn Sound On)
 
-| `16:9` Fullscreen Cinema (`1920×1080`) | `9:16` Vertical Reels (`1080×1920`) |
-| :---: | :---: |
-| <img src="./preview-16x9.gif" alt="Libertion 16:9 Cinema Preview" width="520" /> | <img src="./preview-9x16.gif" alt="Libertion 9:16 Reels Preview" width="175" /> |
-| [**▶ Watch / Download Full 70s `1080p` (with Audio)**](https://github.com/karamahmed01/pulse-director/releases/download/v1.0.0/libertion-launch-16x9-1080p-70s.mp4) | [**▶ Watch / Download Full 70s `1080p` (with Audio)**](https://github.com/karamahmed01/pulse-director/releases/download/v1.0.0/libertion-launch-9x16-1080p-70s.mp4) |
+https://github.com/user-attachments/assets/8eaeb884-9572-4c11-898e-2dc4e59696c6
 
-</div>
+### `9:16` Vertical Reels (`70s` — Turn Sound On)
+
+https://github.com/user-attachments/assets/ada1fbfd-92b1-4512-8717-13f8700f64e8
+
+> Full `1080p` masters: [`16:9` 1080p MP4](https://github.com/karamahmed01/pulse-director/releases/download/v1.0.0/libertion-launch-16x9-1080p-70s.mp4) · [`9:16` 1080p MP4](https://github.com/karamahmed01/pulse-director/releases/download/v1.0.0/libertion-launch-9x16-1080p-70s.mp4)
 
 ---
 

@@ -17,20 +17,19 @@
 
 ## Live Production Showcase (`16:9` Fullscreen Cinema & `9:16` Vertical Reels)
 
-Built **100% with the Pulse Director workflow** — **283 frame-snapped musical pulses** (*Vivaldi — Winter*, live `CC0` orchestra), **85+ real public-domain museum engravings**, live **12-band FFT equalizer**, **0 AI images**, **0 TTS**, **0 added SFX**:
+Built **100% with the Pulse Director workflow** — **283 frame-snapped musical pulses** (*Vivaldi — Winter*, live `CC0` orchestra), **85+ real public-domain museum engravings**, live **12-band FFT equalizer**, **0 AI images**, **0 TTS**, **0 added SFX**. **Turn sound ON** to hear every cut lock to the beat:
 
-<div align="center">
+### `16:9` Fullscreen Cinema Edition (`70s` · `1920×1080` Master)
 
-| `16:9` Fullscreen Cinema (`1920×1080`) | `9:16` Vertical Reels (`1080×1920`) |
-| :---: | :---: |
-| <img src="./examples/libertion-showcase/preview-16x9.gif" alt="Libertion 16:9 Beat-Locked Cinema Preview" width="540" /> | <img src="./examples/libertion-showcase/preview-9x16.gif" alt="Libertion 9:16 Beat-Locked Reels Preview" width="180" /> |
-| [**▶ Watch / Download Full 70s `1080p` (with Vivaldi Audio)**](https://github.com/karamahmed01/pulse-director/releases/download/v1.0.0/libertion-launch-16x9-1080p-70s.mp4) | [**▶ Watch / Download Full 70s `1080p` (with Vivaldi Audio)**](https://github.com/karamahmed01/pulse-director/releases/download/v1.0.0/libertion-launch-9x16-1080p-70s.mp4) |
+https://github.com/user-attachments/assets/8eaeb884-9572-4c11-898e-2dc4e59696c6
 
-</div>
+> [Download full `1920×1080` master (Release `v1.0.0`)](https://github.com/karamahmed01/pulse-director/releases/download/v1.0.0/libertion-launch-16x9-1080p-70s.mp4)
 
-<p align="center">
-  <em>Silent animated highlight loops above — click either <strong>1080p</strong> link (or visit <a href="https://github.com/karamahmed01/pulse-director/releases/tag/v1.0.0">Release v1.0.0</a>) to watch the full 70-second films with synced Vivaldi stereo audio, or read the <a href="./examples/libertion-showcase/CASE_STUDY.md">complete dual-format Case Study</a>.</em>
-</p>
+### `9:16` Vertical Reels / TikTok Edition (`70s` · `1080×1920` Master)
+
+https://github.com/user-attachments/assets/ada1fbfd-92b1-4512-8717-13f8700f64e8
+
+> [Download full `1080×1920` master (Release `v1.0.0`)](https://github.com/karamahmed01/pulse-director/releases/download/v1.0.0/libertion-launch-9x16-1080p-70s.mp4) · [Read the complete dual-format Case Study](./examples/libertion-showcase/CASE_STUDY.md)
 
 ---
 
@@ -193,7 +192,7 @@ pulse-director/
 │   ├── starter-stage-16x9.html       # Style-agnostic 16:9 fullscreen cinema stage
 │   └── sources-and-licensing.md      # Open archive & licensing reference
 └── examples/
-    └── libertion-showcase/           # 70s 16:9 & 9:16 case study, animated previews, posters & QA sheets
+    └── libertion-showcase/           # 70s 16:9 & 9:16 case study, posters & QA contact sheets
 ```
 
 ---
