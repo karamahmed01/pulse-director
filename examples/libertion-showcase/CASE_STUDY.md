@@ -2,15 +2,28 @@
 
 > Built entirely with the workflow encoded into **Pulse Director**: **0 AI images**, **0 TTS voiceovers**, **0 stock SFX**, **0 video editors** — just real live Vivaldi, authentic public-domain museum prints, and deterministic code, natively composed for **both `16:9` Fullscreen Cinema (`1920x1080`) and `9:16` Vertical (`1080x1920`)**.
 
-### `16:9` Fullscreen Cinema (`70s` — Turn Sound On)
-
-https://github.com/user-attachments/assets/8eaeb884-9572-4c11-898e-2dc4e59696c6
-
-### `9:16` Vertical Reels (`70s` — Turn Sound On)
+<table>
+  <tr>
+    <th width="66%"><code>16:9</code> Fullscreen Cinema (<code>1920×1080</code>)</th>
+    <th width="34%"><code>9:16</code> Vertical Reels (<code>1080×1920</code>)</th>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
 
 https://github.com/user-attachments/assets/ada1fbfd-92b1-4512-8717-13f8700f64e8
 
-> Full `1080p` masters: [`16:9` 1080p MP4](https://github.com/karamahmed01/pulse-director/releases/download/v1.0.0/libertion-launch-16x9-1080p-70s.mp4) · [`9:16` 1080p MP4](https://github.com/karamahmed01/pulse-director/releases/download/v1.0.0/libertion-launch-9x16-1080p-70s.mp4)
+    </td>
+    <td align="center" valign="top">
+
+https://github.com/user-attachments/assets/8eaeb884-9572-4c11-898e-2dc4e59696c6
+
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><a href="https://github.com/karamahmed01/pulse-director/releases/download/v1.0.0/libertion-launch-16x9-1080p-70s.mp4">Download <code>1920×1080</code> Master</a></td>
+    <td align="center"><a href="https://github.com/karamahmed01/pulse-director/releases/download/v1.0.0/libertion-launch-9x16-1080p-70s.mp4">Download <code>1080×1920</code> Master</a></td>
+  </tr>
+</table>
 
 ---
 
