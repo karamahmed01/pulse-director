@@ -2,9 +2,14 @@
 
 > Built entirely with the workflow encoded into **Pulse Director**: **0 AI images**, **0 TTS voiceovers**, **0 stock SFX**, **0 video editors** — just real live Vivaldi, authentic public-domain museum prints, and deterministic code, natively composed for **both `16:9` Fullscreen Cinema (`1920x1080`) and `9:16` Vertical (`1080x1920`)**.
 
-![Libertion 16:9 Fullscreen Cinema Poster](./poster-16x9.jpg)
+<div align="center">
 
-> 🎬 **Full 70s `16:9` Web Preview**: [`demo-16x9-preview.mp4`](./demo-16x9-preview.mp4) (`960x540`, `30fps`, `6.9 MB`, stereo AAC — full `1920x1080` `56 MB` master ideal for GitHub Releases / YouTube / LinkedIn).
+| `16:9` Fullscreen Cinema (`1920×1080`) | `9:16` Vertical Reels (`1080×1920`) |
+| :---: | :---: |
+| <img src="./preview-16x9.gif" alt="Libertion 16:9 Cinema Preview" width="520" /> | <img src="./preview-9x16.gif" alt="Libertion 9:16 Reels Preview" width="175" /> |
+| [**▶ Watch / Download Full 70s `1080p` (with Audio)**](https://github.com/karamahmed01/pulse-director/releases/download/v1.0.0/libertion-launch-16x9-1080p-70s.mp4) | [**▶ Watch / Download Full 70s `1080p` (with Audio)**](https://github.com/karamahmed01/pulse-director/releases/download/v1.0.0/libertion-launch-9x16-1080p-70s.mp4) |
+
+</div>
 
 ---
 

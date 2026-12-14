@@ -15,6 +15,25 @@
 
 ---
 
+## Live Production Showcase (`16:9` Fullscreen Cinema & `9:16` Vertical Reels)
+
+Built **100% with the Pulse Director workflow** — **283 frame-snapped musical pulses** (*Vivaldi — Winter*, live `CC0` orchestra), **85+ real public-domain museum engravings**, live **12-band FFT equalizer**, **0 AI images**, **0 TTS**, **0 added SFX**:
+
+<div align="center">
+
+| `16:9` Fullscreen Cinema (`1920×1080`) | `9:16` Vertical Reels (`1080×1920`) |
+| :---: | :---: |
+| <img src="./examples/libertion-showcase/preview-16x9.gif" alt="Libertion 16:9 Beat-Locked Cinema Preview" width="540" /> | <img src="./examples/libertion-showcase/preview-9x16.gif" alt="Libertion 9:16 Beat-Locked Reels Preview" width="180" /> |
+| [**▶ Watch / Download Full 70s `1080p` (with Vivaldi Audio)**](https://github.com/karamahmed01/pulse-director/releases/download/v1.0.0/libertion-launch-16x9-1080p-70s.mp4) | [**▶ Watch / Download Full 70s `1080p` (with Vivaldi Audio)**](https://github.com/karamahmed01/pulse-director/releases/download/v1.0.0/libertion-launch-9x16-1080p-70s.mp4) |
+
+</div>
+
+<p align="center">
+  <em>Silent animated highlight loops above — click either <strong>1080p</strong> link (or visit <a href="https://github.com/karamahmed01/pulse-director/releases/tag/v1.0.0">Release v1.0.0</a>) to watch the full 70-second films with synced Vivaldi stereo audio, or read the <a href="./examples/libertion-showcase/CASE_STUDY.md">complete dual-format Case Study</a>.</em>
+</p>
+
+---
+
 **Pulse Director** turns any compatible AI coding agent (`Claude Code`, `Codex`, `Cursor`, `Antigravity`, `OpenBot`) into a **creative film director + deterministic video pipeline**.
 
 Instead of generating uncanny AI video clips or dumping text over stock templates, Pulse Director interviews the creator to understand their story and visual world, analyzes a real musical recording at `2.67ms` resolution, curates **100% real open-license imagery** from public archives (or the creator's own assets), and renders frame-exact `MP4` films through parallel headless `Chromium` + `FFmpeg`.
@@ -38,26 +57,6 @@ Pulse Director fixes all four at the architectural level:
 3. **Zero-Lag Frame-Snapped Beat Sync**: `2.67ms` STFT spectral-flux analysis snaps every pulse to the exact output frame (`round(t * fps) / fps`), verifies sync by ear with an overlaid `click track`, extracts a real `12-band FFT` spectrum + automatic **Energy & Silence Map**, renders with `--subframes 1`, and fires instant **impact recoil** (`scale 1.08 -> 1.00`) right *on* the beat frame.
 4. **Zero AI-Generated Images**: Pulls authentic open-license photography, prints, space imagery, and archives from **5 real sources** (`Cleveland Museum of Art`, `Art Institute of Chicago`, `Wikimedia Commons`, `NASA`, `Openverse`) combined with the creator's own screenshots/logos — with a numbered **Media Contact Sheet** and automatic **`CREDITS.md`**.
 5. **Open Visual World**: No forced aesthetic. Direct an aged archival museum film, a bold Swiss brutalist launch, a 35mm monochrome documentary, a NASA retro-science piece, or a clean modern SaaS showcase in any aspect ratio (`9:16`, `16:9`, `1:1`, `4:5`).
-
----
-
-## Proof in Production: Libertion 70s Launch Film (`16:9` Fullscreen & `9:16` Vertical)
-
-Pulse Director was distilled directly from building [Libertion's 70-second launch film](./examples/libertion-showcase/CASE_STUDY.md) in **both native `16:9` fullscreen cinema (`1920x1080`) and native `9:16` vertical (`1080x1920`)** — reusing the exact same **283 frame-snapped musical pulses**, **85+ authentic CC0 museum engravings**, **12-band real FFT equalizer**, **0 AI images**, **0 TTS**, and **0 extra SFX**:
-
-<p align="center">
-  <img src="./examples/libertion-showcase/contact-sheet-16x9.jpg" alt="Libertion 16:9 Widescreen Cinema Contact Sheet" width="840" />
-</p>
-
-<p align="center">
-  <img src="./examples/libertion-showcase/poster-16x9.jpg" alt="Libertion 16:9 Cinema Poster" width="490" />
-  &nbsp;&nbsp;
-  <img src="./examples/libertion-showcase/poster.jpg" alt="Libertion 9:16 Vertical Poster" width="160" />
-</p>
-
-> 🎬 **Watch the full 70s `16:9` preview**: [`examples/libertion-showcase/demo-16x9-preview.mp4`](./examples/libertion-showcase/demo-16x9-preview.mp4) (`6.9 MB`, `30fps`, stereo AAC)
->
-> 📖 Read the full dual-format architecture breakdown in [`examples/libertion-showcase/CASE_STUDY.md`](./examples/libertion-showcase/CASE_STUDY.md).
 
 ---
 
@@ -136,14 +135,14 @@ python3 scripts/fetch_media.py \
 # 3. Fast QA contact sheet on real strong beats (with Reels/TikTok safe zones)
 node scripts/render.mjs --beats --html work/index.html --beats-json work/beats.json --aspect 9:16 --safe-zones
 
-# 4. Full deterministic zero-lag MP4 + poster JPG
+# 4. Full deterministic zero-lag MP4 + poster JPG (9:16 or 16:9)
 node scripts/render.mjs --full \
   --html work/index.html \
   --audio work/soundtrack.wav \
   --out work/film.mp4 \
   --poster work/poster.jpg \
   --duration 60.0 \
-  --aspect 9:16 \
+  --aspect 16:9 \
   --fps 30 \
   --subframes 1 \
   --workers 6 \
@@ -164,12 +163,20 @@ Or bring your own music and custom aesthetic:
 
 ---
 
+## Frame-by-Frame QA Contact Sheet (`16:9` Cinema)
+
+<p align="center">
+  <img src="./examples/libertion-showcase/contact-sheet-16x9.jpg" alt="Libertion 16:9 Widescreen Cinema Contact Sheet" width="840" />
+</p>
+
+---
+
 ## Repository Structure
 
 ```text
 pulse-director/
 ├── SKILL.md                          # Core AI Agent Skill specification
-├── README.md                         # Overview, architecture & quick start
+├── README.md                         # Overview, live showcase, architecture & quick start
 ├── package.json                      # playwright-core & npm scripts
 ├── requirements.txt                  # numpy, scipy, Pillow
 ├── scripts/
@@ -186,7 +193,7 @@ pulse-director/
 │   ├── starter-stage-16x9.html       # Style-agnostic 16:9 fullscreen cinema stage
 │   └── sources-and-licensing.md      # Open archive & licensing reference
 └── examples/
-    └── libertion-showcase/           # 70s 16:9 & 9:16 case study, preview MP4, posters & QA sheets
+    └── libertion-showcase/           # 70s 16:9 & 9:16 case study, animated previews, posters & QA sheets
 ```
 
 ---
