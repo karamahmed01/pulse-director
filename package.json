@@ -1,6 +1,6 @@
 {
   "name": "pulse-director",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Open-source AI Agent Skill for directing and rendering beat-locked, zero-AI-image editorial films via STFT beat analysis, open media archives, and deterministic Chromium + FFmpeg rendering.",
   "type": "module",
   "license": "MIT",
@@ -26,7 +26,9 @@
   ],
   "scripts": {
     "doctor": "python3 scripts/doctor.py",
-    "render": "node scripts/render.mjs"
+    "render": "node scripts/render.mjs",
+    "test": "python3 -m unittest discover -s tests -v && node --check scripts/render.mjs",
+    "pack": "python3 scripts/pack_skill.py"
   },
   "dependencies": {
     "playwright-core": "^1.48.0"

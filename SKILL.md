@@ -1,6 +1,9 @@
 ---
 name: pulse-director
 description: Direct and render beat-locked, zero-AI-image, code-driven editorial launch films and visual essays. Uses high-precision STFT audio beat/energy analysis, real CC0/open-license media archives, and deterministic Chromium + FFmpeg rendering so the music itself drives every cut and motion pulse.
+license: MIT
+metadata:
+  version: "1.1.0"
 ---
 
 # Pulse Director
@@ -65,27 +68,40 @@ Summarize the agreed direction in a short `creative-brief.md` using [references/
 
 ---
 
+## Skill Path Convention (`<SKILL_DIR>`)
+
+Let `<SKILL_DIR>` be the directory containing this `SKILL.md` file (for example `~/.agents/skills/pulse-director` or `~/.claude/skills/pulse-director`). Always invoke bundled scripts from `<SKILL_DIR>/scripts/...` while writing project outputs into `work/` inside the creator's active workspace:
+
+```bash
+SKILL_DIR="<path-to-directory-containing-this-SKILL.md>"
+```
+
+---
+
 ## Stage 1 — Environment Check & Music Acquisition
 
 ### 1.1 Verify Local Toolchain
 Run the built-in environment doctor first so missing dependencies are surfaced immediately:
 
 ```bash
-python3 scripts/doctor.py
+python3 "$SKILL_DIR/scripts/doctor.py"
 ```
 
-Fix any missing dependency (`numpy`, `scipy`, `Pillow`, `ffmpeg`, `node`, `playwright-core`, or Chromium) before proceeding.
+Fix any missing dependency (`numpy`, `scipy`, `Pillow`, `ffmpeg`, `node`, `playwright-core`, or Chromium) before proceeding. If `doctor.py` warns that `Node.js` is outside `PATH`, invoke `render.mjs` with the reported `node` binary path.
 
 ### 1.2 Acquire or Propose Real Music
 - **If the creator supplied a track**: Trim/normalize it cleanly to a `48kHz` stereo WAV matching the target duration (adding a smooth `0.4s–1.0s` fade-out at the end if cut mid-piece):
   ```bash
   ffmpeg -y -ss <start_sec> -t <duration_sec> -i <input_audio> -ar 48000 -ac 2 -af "afade=t=out:st=<fade_start>:d=<fade_dur>" work/soundtrack.wav
   ```
-- **If the creator wants music proposals**: Use `scripts/fetch_music.py` to search `Wikimedia Commons` for real `CC0` / Public Domain recordings matching the mood, tempo, or instrumentation, and present **3 or more distinct candidates** (title, performer/source, duration, license, why it fits):
+- **If the creator wants music proposals**: Use `scripts/fetch_music.py` to search `Wikimedia Commons` for real open-license recordings (strictly filtering out missing licenses, `NC`, and `ND` unless `--allow-nc` is requested), and present **3 or more distinct candidates** (title, performer/source, duration, license, why it fits):
   ```bash
-  python3 scripts/fetch_music.py --query "Vivaldi strings allegro" --count 5 --out-dir work/music_candidates --credits work/CREDITS.md
+  python3 "$SKILL_DIR/scripts/fetch_music.py" --query "Vivaldi strings allegro" --count 5 --out-dir work/music_candidates --credits work/CREDITS.md
   ```
-  Wait for the creator to pick one (or if they asked you to choose, explain your selection clearly), then download and prepare `work/soundtrack.wav`.
+  Wait for the creator to pick one (or explain your selection if they asked you to choose), then download deterministically from the saved manifest:
+  ```bash
+  python3 "$SKILL_DIR/scripts/fetch_music.py" --from-manifest work/music_candidates/candidates.json --download <N> --to-wav work/soundtrack.wav --duration <sec> --credits work/CREDITS.md
+  ```
 
 ---
 
@@ -94,7 +110,7 @@ Fix any missing dependency (`numpy`, `scipy`, `Pillow`, `ffmpeg`, `node`, `playw
 Run `scripts/analyze_beats.py` on the prepared `work/soundtrack.wav`:
 
 ```bash
-python3 scripts/analyze_beats.py \
+python3 "$SKILL_DIR/scripts/analyze_beats.py" \
   --audio work/soundtrack.wav \
   --out work/beats.json \
   --clicks work/verify_clicks.mp3 \
@@ -117,12 +133,12 @@ This produces:
 
 Translate the scenes from `creative-brief.md` into focused search queries and fetch real, high-resolution, open-license imagery using `scripts/fetch_media.py`.
 
-See [references/sources-and-licensing.md](references/sources-and-licensing.md) for which sources best fit each visual world (`cma`, `aic`, `wikimedia`, `nasa`, `openverse`).
+See [references/sources-and-licensing.md](references/sources-and-licensing.md) for which sources best fit each visual world (`cma`, `loc`, `wikimedia`, `nasa`, `openverse`).
 
 ```bash
-python3 scripts/fetch_media.py \
+python3 "$SKILL_DIR/scripts/fetch_media.py" \
   --queries "architecture brutalist concrete:6,retro computer terminal:6,orbital earth satellite:6" \
-  --sources wikimedia,nasa,aic \
+  --sources wikimedia,nasa,loc,cma \
   --grade none \
   --max-dim 1080 \
   --out-dir work/media \
@@ -163,10 +179,10 @@ Build the stage starting from the matching aspect-ratio starter — [references/
 ## Stage 5 — Beats QA Gate & Final Deterministic Render
 
 ### 5.1 Fast Visual QA Pass (`--beats`)
-Never jump straight to a multi-minute full render. Capture key beat frames first and inspect the generated contact sheets:
+Never jump straight to a multi-minute full render. Capture key beat frames first and inspect the generated contact sheets (passing `--beats-json work/beats.json` automatically injects `window.__BEATS_DATA__` into your HTML stage so you never have to paste large FFT arrays into `index.html`):
 
 ```bash
-node scripts/render.mjs --beats \
+node "$SKILL_DIR/scripts/render.mjs" --beats \
   --html work/index.html \
   --beats-json work/beats.json \
   --beats-dir work/qa_beats \
@@ -184,16 +200,16 @@ Inspect `work/qa_beats/qa_sheet_1.jpg` (and subsequent sheets) for:
 Iterate on `work/index.html` until every sheet looks crisp and intentional.
 
 ### 5.2 Full Deterministic Render (`--full`)
-Render the final video with `--subframes 1` (zero temporal lag so beat cuts stay razor sharp):
+Render the final video with `--subframes 1` (zero temporal lag so beat cuts stay razor sharp). Passing `--beats-json work/beats.json` automatically injects `window.__BEATS_DATA__` and infers the exact duration:
 
 ```bash
-node scripts/render.mjs --full \
+node "$SKILL_DIR/scripts/render.mjs" --full \
   --html work/index.html \
   --audio work/soundtrack.wav \
+  --beats-json work/beats.json \
   --out work/final-film.mp4 \
   --poster work/final-poster.jpg \
   --poster-time <best_hero_timestamp> \
-  --duration <exact_duration> \
   --aspect 9:16 \
   --fps 30 \
   --subframes 1 \

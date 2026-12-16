@@ -9,16 +9,17 @@ Pulse Director strictly avoids AI-generated imagery and synthetic MIDI/TTS audio
 | Source Key | Archive | Best For | License |
 |---|---|---|---|
 | `cma` | Cleveland Museum of Art Open Access API | Classical engravings, etchings, historical prints, maps, paintings | `CC0 1.0` (Public Domain) |
-| `aic` | Art Institute of Chicago API | Fine art, prints, architectural plates, Japanese woodblocks, photography | `CC0` / Public Domain |
-| `wikimedia` | Wikimedia Commons API | Documentary photography, historical news, modern architecture, portraits, science, geography | `CC0` / `PD` / `CC-BY` / `CC-BY-SA` |
+| `loc` | Library of Congress Prints & Photographs API | Historic documentary photography, architectural plates, vintage posters, newspapers | Public Domain / No Known Restrictions |
+| `wikimedia` | Wikimedia Commons API | Documentary photography, historical news, modern architecture, portraits, science, geography | `CC0` / `PD` / `CC-BY` / `CC-BY-SA` (NC/ND rejected by default) |
 | `nasa` | NASA Image and Video Library API | Space, orbital Earth photography, rockets, engineering schematics, retro mission control | Public Domain (NASA) |
 | `openverse` | Openverse Open-Licensed Media API | Contemporary photography, street scenes, everyday objects, textures, design | `CC0` / `PDM` / `CC-BY` |
+| `aic` | Art Institute of Chicago API *(optional)* | Fine art & woodblocks *(Note: IIIF CDN may return HTTP 403 to non-browser clients; prefer `cma` + `loc` first)* | `CC0` / Public Domain |
 
 ### Choosing Sources by Visual World
-- **Archival / Historical / Mythic**: `cma,aic,wikimedia`
+- **Archival / Historical / Mythic**: `cma,loc,wikimedia`
 - **Modern Tech / Science / Aerospace**: `nasa,wikimedia,openverse`
-- **Documentary / Editorial / Street / Journalism**: `wikimedia,openverse`
-- **Design / Architecture / Minimalist**: `aic,wikimedia,openverse`
+- **Documentary / Editorial / Street / Journalism**: `loc,wikimedia,openverse`
+- **Design / Architecture / Minimalist**: `loc,cma,wikimedia,openverse`
 
 ---
 

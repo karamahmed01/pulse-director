@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Pulse Director — Environment Doctor
+Pulse Director — Environment Doctor (v1.1.0)
 Verifies that Python DSP libs, FFmpeg/FFprobe, Node.js, Playwright, and Chromium
-are installed and ready before starting a film production run.
+are installed and ready across Linux, macOS (Intel & Apple Silicon), and Windows.
 """
 
 import glob
@@ -17,7 +17,7 @@ import sys
 def find_node():
     node = shutil.which("node")
     if node:
-        return node
+        return node, True
     home = os.path.expanduser("~")
     candidates = [
         os.path.join(home, ".local", "node", "bin", "node"),
@@ -25,14 +25,15 @@ def find_node():
         os.path.join(home, ".fnm", "current", "bin", "node"),
         "/usr/local/bin/node",
         "/opt/homebrew/bin/node",
+        r"C:\Program Files\nodejs\node.exe",
     ]
     nvm_bins = sorted(glob.glob(os.path.join(home, ".nvm", "versions", "node", "*", "bin", "node")))
     if nvm_bins:
         candidates.insert(0, nvm_bins[-1])
     for c in candidates:
         if os.path.isfile(c) and os.access(c, os.X_OK):
-            return c
-    return None
+            return c, False
+    return None, False
 
 
 def find_chromium():
@@ -47,9 +48,12 @@ def find_chromium():
             return found
 
     home = os.path.expanduser("~")
+    local_app = os.environ.get("LOCALAPPDATA", os.path.join(home, "AppData", "Local"))
     globs_to_check = [
         os.path.join(home, ".cache", "ms-playwright", "chromium-*", "chrome-linux*", "chrome"),
         os.path.join(home, ".cache", "ms-playwright", "chromium-*", "chrome-mac*", "Chromium.app", "Contents", "MacOS", "Chromium"),
+        os.path.join(home, "Library", "Caches", "ms-playwright", "chromium-*", "chrome-mac*", "Chromium.app", "Contents", "MacOS", "Chromium"),
+        os.path.join(local_app, "ms-playwright", "chromium-*", "chrome-win*", "chrome.exe"),
         os.path.join(home, ".hermes", "tools", "chromium-*", "chrome-linux*", "chrome"),
         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
         "/Applications/Chromium.app/Contents/MacOS/Chromium",
@@ -76,7 +80,6 @@ def check_playwright(node_bin, repo_root):
         return False, "Node.js not found"
     env = os.environ.copy()
     probe = r"""
-const fs = require('fs');
 const path = require('path');
 const { createRequire } = require('module');
 const candidates = [
@@ -110,63 +113,67 @@ process.exit(1);
 
 def main():
     repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-    print(f"Pulse Director Doctor — {platform.system()} {platform.machine()}")
-    print("=" * 64)
+    print(f"Pulse Director Doctor v1.1.0 — {platform.system()} {platform.machine()}")
+    print("=" * 68)
 
     ok_all = True
+    warnings = []
     rows = []
 
-    # Python
-    rows.append(("Python 3", True, sys.version.split()[0]))
+    rows.append(("Python 3", "OK", sys.version.split()[0]))
 
-    # Python packages
     for pkg, pip_name in (("numpy", "numpy"), ("scipy", "scipy"), ("PIL", "Pillow")):
         try:
             mod = importlib.import_module(pkg)
             ver = getattr(mod, "__version__", "installed")
-            rows.append((f"Python: {pip_name}", True, ver))
+            rows.append((f"Python: {pip_name}", "OK", ver))
         except ImportError:
             ok_all = False
-            rows.append((f"Python: {pip_name}", False, f"Missing -> pip install {pip_name}"))
+            rows.append((f"Python: {pip_name}", "FAIL", f"Missing -> pip install {pip_name}"))
 
-    # FFmpeg / FFprobe
     for tool in ("ffmpeg", "ffprobe"):
         path = shutil.which(tool)
         if path:
             ver = check_cmd_version(path, ["-version"]) or path
-            rows.append((tool, True, ver[:56]))
+            rows.append((tool, "OK", ver[:56]))
         else:
             ok_all = False
-            rows.append((tool, False, f"Missing -> install {tool} via system package manager"))
+            rows.append((tool, "FAIL", f"Missing -> install {tool} via system package manager"))
 
-    # Node.js
-    node_bin = find_node()
+    node_bin, node_in_path = find_node()
     if node_bin:
         ver = check_cmd_version(node_bin, ["-v"]) or node_bin
-        rows.append(("Node.js", True, f"{ver} ({node_bin})"))
+        if node_in_path:
+            rows.append(("Node.js", "OK", f"{ver} ({node_bin})"))
+        else:
+            rows.append(("Node.js", "WARN", f"{ver} at {node_bin} (NOT in PATH!)"))
+            warnings.append(
+                f"Node.js is outside PATH. Add {os.path.dirname(node_bin)} to PATH or invoke `{node_bin} scripts/render.mjs`."
+            )
     else:
         ok_all = False
-        rows.append(("Node.js", False, "Missing -> install Node.js >= 18"))
+        rows.append(("Node.js", "FAIL", "Missing -> install Node.js >= 18"))
 
-    # Playwright
     pw_ok, pw_info = check_playwright(node_bin, repo_root)
     if not pw_ok:
         ok_all = False
-    rows.append(("Playwright", pw_ok, pw_info))
+    rows.append(("Playwright", "OK" if pw_ok else "FAIL", pw_info))
 
-    # Chromium
     chrome = find_chromium()
     if chrome:
-        rows.append(("Chromium/Chrome", True, chrome))
+        rows.append(("Chromium/Chrome", "OK", chrome))
     else:
         ok_all = False
-        rows.append(("Chromium/Chrome", False, "Missing -> npx playwright-core install chromium (or set CHROMIUM_PATH)"))
+        rows.append(("Chromium/Chrome", "FAIL", "Missing -> npx playwright-core install chromium (or set CHROMIUM_PATH)"))
 
     for label, status, detail in rows:
-        tag = "[ OK ]" if status else "[FAIL]"
+        tag = f"[{status:^4s}]"
         print(f"{tag} {label:<18} {detail}")
 
-    print("=" * 64)
+    print("=" * 68)
+    for w in warnings:
+        print(f"NOTE: {w}")
+
     if ok_all:
         print("Environment is READY for Pulse Director.")
         return 0
