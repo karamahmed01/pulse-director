@@ -65,6 +65,8 @@
     position: relative;
     overflow: hidden;
     border-radius: 6px;
+    background: #1b1d22;
+    border: 1px solid rgba(255, 255, 255, 0.12);
     opacity: 0.65;
     will-change: transform, opacity;
   }
@@ -167,10 +169,11 @@ const BEATS = window.__BEATS_DATA__ || {
   spectrum_12band: []
 };
 
-const PULSES = BEATS.pulses.map((p) => p.tf);
-const STRONG = BEATS.strong_beats.map((b) => b.tf);
+const PULSES = (BEATS.pulses || []).map((p) => p.tf);
+const STRONG = (BEATS.strong_beats || []).map((b) => b.tf);
 const SPEC = BEATS.spectrum_12band || [];
 const FPS = BEATS.fps || 30;
+const TILE_ROTS = [-2.5, 2.0, -1.5, 2.5, -2.0, 1.8];
 
 const $ = (id) => document.getElementById(id);
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -210,6 +213,16 @@ function globalBeatPulse(t) {
   return maxP;
 }
 
+// Build 6 edge-to-edge vertical background tiles
+const bgGrid = $('bg-grid');
+const tiles = [];
+for (let i = 0; i < 6; i++) {
+  const tile = document.createElement('div');
+  tile.className = 'bg-tile';
+  bgGrid.appendChild(tile);
+  tiles.push(tile);
+}
+
 // Build 12 equalizer bars once
 const eqWrap = $('eq-wrap');
 for (let i = 0; i < 12; i++) {
@@ -224,11 +237,21 @@ for (let i = 0; i < 12; i++) {
  */
 window.seek = function seek(t) {
   const bp = globalBeatPulse(t);
+  const pi = Math.max(0, pulseIndex(PULSES, t));
   const pr = lastPulseRecoil(PULSES, t, 0.12);
+  const activeSlot = pi % 7;
+  const driftY = Math.sin(t * 0.7) * 14;
 
   $('act-main').style.opacity = '1';
+  for (let i = 0; i < tiles.length; i++) {
+    const isHit = activeSlot === i + 1;
+    const sc = 1.0 + (isHit ? pr * 0.9 : 0);
+    const dy = (i % 2 === 0 ? -1 : 1) * driftY * 0.4;
+    tiles[i].style.transform = `translateY(${dy.toFixed(1)}px) rotate(${TILE_ROTS[i]}deg) scale(${sc.toFixed(4)})`;
+    tiles[i].style.opacity = isHit ? '0.86' : '0.62';
+  }
   $('hero-anchor').style.transform =
-    `translate(-50%, -50%) scale(${(1.0 + pr + 0.03 * bp).toFixed(4)})`;
+    `translate(-50%, -50%) scale(${(1.0 + (activeSlot === 0 ? pr : pr * 0.5) + 0.03 * bp).toFixed(4)})`;
 
   // Real 12-band FFT spectrum visualization
   const bars = eqWrap.children;

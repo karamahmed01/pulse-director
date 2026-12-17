@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Pulse Director — Deterministic Parallel Chromium + FFmpeg Renderer (v1.1.0)
+ * Pulse Director — Deterministic Parallel Chromium + FFmpeg Renderer (v1.2.0)
  *
  * Portable across Linux, macOS (Intel & Apple Silicon), and Windows.
  * Supports any aspect ratio (9:16, 16:9, 1:1, 4:5, or custom --width/--height).
@@ -43,7 +43,8 @@ import { createRequire } from "node:module";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const REPO_ROOT = path.resolve(__dirname, "..");
+const SKILL_ROOT = path.resolve(__dirname, "..");
+const REPO_ROOT = path.resolve(__dirname, "../../..");
 
 const ASPECT_PRESETS = {
   "9:16": [1080, 1920],
@@ -80,9 +81,15 @@ const MIME_TYPES = {
 };
 
 function loadPlaywright() {
+  const rawEnv = process.env.PULSE_PLAYWRIGHT_PATH;
+  let envPkg = rawEnv;
+  if (rawEnv && fs.existsSync(rawEnv) && fs.statSync(rawEnv).isDirectory()) {
+    envPkg = path.join(rawEnv, "package.json");
+  }
   const pkgCandidates = [
-    process.env.PULSE_PLAYWRIGHT_PATH,
+    envPkg,
     path.join(process.cwd(), "package.json"),
+    path.join(SKILL_ROOT, "package.json"),
     path.join(REPO_ROOT, "package.json"),
   ].filter(Boolean);
 
@@ -155,20 +162,35 @@ function findChromiumExecutable(playwrightMod) {
   }
 
   const scanDirs = [
+    process.env.PLAYWRIGHT_BROWSERS_PATH && process.env.PLAYWRIGHT_BROWSERS_PATH !== "0"
+      ? process.env.PLAYWRIGHT_BROWSERS_PATH
+      : null,
     path.join(home, ".cache", "ms-playwright"),
     path.join(home, "Library", "Caches", "ms-playwright"),
     path.join(localApp, "ms-playwright"),
     path.join(home, ".hermes", "tools"),
-  ];
+  ].filter(Boolean);
+  const cmpVersionDesc = (a, b) => {
+    const ka = (String(a).match(/\d+/g) || []).map(Number);
+    const kb = (String(b).match(/\d+/g) || []).map(Number);
+    for (let i = 0; i < Math.max(ka.length, kb.length); i++) {
+      const diff = (kb[i] || 0) - (ka[i] || 0);
+      if (diff !== 0) return diff;
+    }
+    return String(b).localeCompare(String(a));
+  };
   for (const dir of scanDirs) {
     if (!fs.existsSync(dir)) continue;
-    for (const entry of fs.readdirSync(dir).sort().reverse()) {
+    for (const entry of fs.readdirSync(dir).sort(cmpVersionDesc)) {
       if (!entry.startsWith("chromium")) continue;
       for (const rel of [
         path.join(entry, "chrome-linux64", "chrome"),
         path.join(entry, "chrome-linux", "chrome"),
+        path.join(entry, "chrome-linux", "headless_shell"),
         path.join(entry, "chrome-mac-arm64", "Chromium.app", "Contents", "MacOS", "Chromium"),
         path.join(entry, "chrome-mac", "Chromium.app", "Contents", "MacOS", "Chromium"),
+        path.join(entry, "chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"),
+        path.join(entry, "chrome-mac", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"),
         path.join(entry, "chrome-win64", "chrome.exe"),
         path.join(entry, "chrome-win", "chrome.exe"),
       ]) {
@@ -229,7 +251,7 @@ function parseArgs(argv) {
     };
 
     if (arg === "--help" || arg === "-h") {
-      console.log(`Pulse Director Renderer v1.1.0
+      console.log(`Pulse Director Renderer v1.2.0
 Usage:
   node scripts/render.mjs --beats --html work/index.html [--beats-json work/beats.json] [--aspect 9:16] [--safe-zones]
   node scripts/render.mjs --full  --html work/index.html --audio work/soundtrack.wav [--beats-json work/beats.json] --out work/film.mp4 --fps 30 --subframes 1
@@ -286,10 +308,22 @@ Usage:
   if (!Number.isFinite(opts.fps) || opts.fps <= 0) throw new Error(`Invalid --fps: ${opts.fps}`);
   if (!Number.isFinite(opts.subframes) || opts.subframes < 1) throw new Error(`Invalid --subframes: ${opts.subframes}`);
   if (!Number.isFinite(opts.workers) || opts.workers < 1) throw new Error(`Invalid --workers: ${opts.workers}`);
+  if (!Number.isFinite(opts.jpegQuality) || opts.jpegQuality < 1 || opts.jpegQuality > 100) {
+    throw new Error(`Invalid --jpeg-quality: ${opts.jpegQuality} (expected 1..100)`);
+  }
+  if (!Number.isFinite(opts.maxQaFrames) || opts.maxQaFrames < 1) {
+    throw new Error(`Invalid --max-qa-frames: ${opts.maxQaFrames}`);
+  }
+  if (!Number.isFinite(opts.interval) || opts.interval <= 0) {
+    throw new Error(`Invalid --interval: ${opts.interval}`);
+  }
+  if (opts.posterTime !== null && !Number.isFinite(opts.posterTime)) {
+    throw new Error(`Invalid --poster-time: ${opts.posterTime}`);
+  }
   opts.subframes = Math.round(opts.subframes);
   opts.workers = Math.max(1, Math.round(opts.workers));
+  opts.jpegQuality = Math.round(opts.jpegQuality);
   opts.maxQaFrames = Math.max(4, Math.round(opts.maxQaFrames));
-  opts.interval = Math.max(0.1, opts.interval);
 
   if (!opts.width || !opts.height) {
     const preset = ASPECT_PRESETS[opts.aspect];
@@ -299,8 +333,15 @@ Usage:
     opts.width = opts.width || preset[0];
     opts.height = opts.height || preset[1];
   }
-  if (!Number.isFinite(opts.width) || !Number.isFinite(opts.height) || opts.width < 16 || opts.height < 16) {
-    throw new Error(`Invalid dimensions: ${opts.width}x${opts.height}`);
+  if (
+    !Number.isInteger(opts.width) ||
+    !Number.isInteger(opts.height) ||
+    opts.width < 16 ||
+    opts.height < 16 ||
+    opts.width % 2 !== 0 ||
+    opts.height % 2 !== 0
+  ) {
+    throw new Error(`Invalid dimensions (must be even integers >= 16 for yuv420p): ${opts.width}x${opts.height}`);
   }
 
   if (opts.beatsJson) {
@@ -343,8 +384,14 @@ function resolveStaticRootAndUrlPath(opts) {
 }
 
 function startStaticServer(rootDir) {
-  const resolvedRoot = path.resolve(rootDir);
-  const rootPrefix = resolvedRoot.endsWith(path.sep) ? resolvedRoot : resolvedRoot + path.sep;
+  const realRoot = fs.realpathSync(path.resolve(rootDir));
+  const norm = (p) => (process.platform === "win32" ? p.toLowerCase() : p);
+  const realRootNorm = norm(realRoot);
+  const rootPrefixNorm = realRootNorm.endsWith(path.sep) ? realRootNorm : realRootNorm + path.sep;
+  const isInsideRoot = (candidate) => {
+    const c = norm(candidate);
+    return c === realRootNorm || c.startsWith(rootPrefixNorm);
+  };
 
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
@@ -352,27 +399,42 @@ function startStaticServer(rootDir) {
         const reqUrl = new URL(req.url || "/", "http://127.0.0.1");
         let relPath = decodeURIComponent(reqUrl.pathname).replace(/^\/+/, "");
         if (!relPath) relPath = "index.html";
-        const absPath = path.resolve(resolvedRoot, relPath);
-        // Strict path-traversal containment (prevents /tmp/work-other matching /tmp/work)
-        if (absPath !== resolvedRoot && !absPath.startsWith(rootPrefix)) {
+        const absPath = path.resolve(realRoot, relPath);
+        if (!isInsideRoot(absPath)) {
           res.writeHead(403);
           res.end("Forbidden");
           return;
         }
-        fs.stat(absPath, (err, stat) => {
-          if (err || !stat.isFile()) {
-            res.writeHead(relPath === "favicon.ico" ? 204 : 404);
+        fs.realpath(absPath, (rpErr, realPath) => {
+          if (rpErr || !isInsideRoot(realPath)) {
+            res.writeHead(rpErr ? (relPath === "favicon.ico" ? 204 : 404) : 403);
             res.end();
             return;
           }
-          const ext = path.extname(absPath).toLowerCase();
-          res.writeHead(200, {
-            "Content-Type": MIME_TYPES[ext] || "application/octet-stream",
-            "Content-Length": stat.size,
-            "Cache-Control": "no-store",
-            "Access-Control-Allow-Origin": "*",
+          fs.stat(realPath, (err, stat) => {
+            if (err || !stat.isFile()) {
+              res.writeHead(relPath === "favicon.ico" ? 204 : 404);
+              res.end();
+              return;
+            }
+            const ext = path.extname(realPath).toLowerCase();
+            res.writeHead(200, {
+              "Content-Type": MIME_TYPES[ext] || "application/octet-stream",
+              "Content-Length": stat.size,
+              "Cache-Control": "no-store",
+              "Access-Control-Allow-Origin": "*",
+            });
+            if (req.method === "HEAD") {
+              res.end();
+              return;
+            }
+            const stream = fs.createReadStream(realPath);
+            stream.on("error", () => {
+              if (!res.headersSent) res.writeHead(500);
+              res.end();
+            });
+            stream.pipe(res);
           });
-          fs.createReadStream(absPath).pipe(res);
         });
       } catch (e) {
         res.writeHead(500);
@@ -490,6 +552,8 @@ async function captureFrameBuffer(cdp, format = "png", quality = 95) {
 
 function buildContactSheets(beatsDir, timestamps, width, height, safeZones = false) {
   const py = findPythonCommand();
+  const tsTmpPath = path.join(os.tmpdir(), `pulse_qa_ts_${process.pid}_${Date.now()}.json`);
+  fs.writeFileSync(tsTmpPath, JSON.stringify(timestamps), "utf-8");
   const pyScript = `
 import os, sys, json, math
 from PIL import Image, ImageDraw, ImageFont
@@ -497,13 +561,16 @@ from PIL import Image, ImageDraw, ImageFont
 beats_dir = sys.argv[1]
 safe_zones = sys.argv[2] == "1"
 vw, vh = int(sys.argv[3]), int(sys.argv[4])
-timestamps = json.loads(sys.argv[5])
+with open(sys.argv[5], "r", encoding="utf-8") as f:
+    timestamps = json.load(f)
 
 def load_font(size):
     for p in [
         "/usr/share/fonts/noto/NotoSansMono-Bold.ttf",
         "/usr/share/fonts/noto/NotoSans-Bold.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+        "/Library/Fonts/Arial Bold.ttf",
         "/System/Library/Fonts/Helvetica.ttc",
         r"C:\\Windows\\Fonts\\arialbd.ttf",
     ]:
@@ -550,7 +617,8 @@ for s_idx in range(n_sheets):
         png_path = os.path.join(beats_dir, f"frame_{idx:03d}.png")
         if not os.path.exists(png_path):
             continue
-        im = Image.open(png_path).convert("RGB").resize((cell_w, cell_h), Image.Resampling.LANCZOS)
+        with Image.open(png_path) as raw_im:
+            im = raw_im.convert("RGB").resize((cell_w, cell_h), Image.Resampling.LANCZOS)
         sheet.paste(im, (x, y))
         if safe_zones and vh > vw:
             sy_top = y + int(0.13 * cell_h)
@@ -559,6 +627,12 @@ for s_idx in range(n_sheets):
             draw.line([(x, sy_top), (x + cell_w, sy_top)], fill=(0, 220, 255), width=1)
             draw.line([(x, sy_bot), (x + cell_w, sy_bot)], fill=(0, 220, 255), width=1)
             draw.rectangle([sx_r, y + cell_h // 2, x + cell_w - 1, sy_bot], outline=(255, 80, 120), width=1)
+        elif safe_zones:
+            # Broadcast 5% action-safe & 10% title-safe margins for landscape/square
+            ax, ay = int(0.05 * cell_w), int(0.05 * cell_h)
+            tx, ty = int(0.10 * cell_w), int(0.10 * cell_h)
+            draw.rectangle([x + ax, y + ay, x + cell_w - ax, y + cell_h - ay], outline=(0, 220, 255), width=1)
+            draw.rectangle([x + tx, y + ty, x + cell_w - tx, y + cell_h - ty], outline=(255, 190, 60), width=1)
         draw.rectangle([x - 1, y - 1, x + cell_w, y + cell_h], outline=(48, 54, 68), width=1)
         label = f"#{idx:02d} {timestamps[idx]:.2f}s"
         bbox = draw.textbbox((0, 0), label, font=font_badge)
@@ -574,15 +648,19 @@ for s_idx in range(n_sheets):
 
 print(json.dumps({"sheets": sheets}))
 `;
-  const proc = spawnSync(
-    py.cmd,
-    [...py.prefix, "-", beatsDir, safeZones ? "1" : "0", String(width), String(height), JSON.stringify(timestamps)],
-    { input: pyScript, encoding: "utf-8" }
-  );
-  if (proc.status !== 0) {
-    throw new Error(`Contact sheet generation failed:\n${proc.stderr || proc.stdout}`);
+  try {
+    const proc = spawnSync(
+      py.cmd,
+      [...py.prefix, "-", beatsDir, safeZones ? "1" : "0", String(width), String(height), tsTmpPath],
+      { input: pyScript, encoding: "utf-8" }
+    );
+    if (proc.status !== 0) {
+      throw new Error(`Contact sheet generation failed:\n${proc.stderr || proc.stdout}`);
+    }
+    return JSON.parse(proc.stdout.trim());
+  } finally {
+    try { fs.unlinkSync(tsTmpPath); } catch {}
   }
-  return JSON.parse(proc.stdout.trim());
 }
 
 function pickQaTimestamps(opts) {
@@ -637,6 +715,7 @@ function probeVideo(mp4Path) {
     ],
     { encoding: "utf-8" }
   );
+  if (proc.error) throw new Error(`ffprobe executable failed: ${proc.error.message}`);
   if (proc.status !== 0) throw new Error(`ffprobe failed: ${proc.stderr}`);
   return JSON.parse(proc.stdout);
 }
@@ -645,6 +724,11 @@ async function runBeatsMode(opts, playwrightMod) {
   const tStart = Date.now();
   if (!fs.existsSync(opts.html)) throw new Error(`HTML file not found: ${opts.html}`);
   await fsp.mkdir(opts.beatsDir, { recursive: true });
+  for (const fn of await fsp.readdir(opts.beatsDir)) {
+    if (/^frame_\d+\.png$/i.test(fn) || /^qa_sheet_\d+\.jpg$/i.test(fn)) {
+      await fsp.unlink(path.join(opts.beatsDir, fn)).catch(() => {});
+    }
+  }
 
   const { rootDir, urlPath } = resolveStaticRootAndUrlPath(opts);
   const { server, port } = await startStaticServer(rootDir);
@@ -829,6 +913,7 @@ async function runFullMode(opts, playwrightMod) {
         }
       });
     });
+    ffmpegDone.catch(() => {});
 
     async function flushOrdered() {
       if (flushing || fatalError) return;
@@ -842,11 +927,17 @@ async function runFullMode(opts, playwrightMod) {
               const cleanup = () => {
                 ffmpegProc.stdin.off("drain", onDrain);
                 ffmpegProc.stdin.off("error", onErr);
+                ffmpegProc.stdin.off("close", onClose);
+                ffmpegProc.off("close", onProcClose);
               };
               const onDrain = () => { cleanup(); resolve(); };
               const onErr = (e) => { cleanup(); reject(e); };
+              const onClose = () => { cleanup(); reject(new Error("FFmpeg stdin closed unexpectedly")); };
+              const onProcClose = (code) => { cleanup(); reject(new Error(`FFmpeg exited mid-stream (code ${code})\n${ffmpegStderr}`)); };
               ffmpegProc.stdin.once("drain", onDrain);
               ffmpegProc.stdin.once("error", onErr);
+              ffmpegProc.stdin.once("close", onClose);
+              ffmpegProc.once("close", onProcClose);
             });
           }
           nextToWrite++;
@@ -868,15 +959,21 @@ async function runFullMode(opts, playwrightMod) {
     }
 
     async function workerLoop(worker) {
-      while (!fatalError) {
-        while (!fatalError && nextToDispatch - nextToWrite >= maxWindow) await waitForWindow();
-        if (fatalError) break;
-        const idx = nextToDispatch++;
-        if (idx >= totalSubframes) break;
-        await seekPage(worker.page, timestamps[idx]);
-        const buf = await captureFrameBuffer(worker.cdp, opts.captureFormat, opts.jpegQuality);
-        readyBuffers.set(idx, buf);
-        flushOrdered();
+      try {
+        while (!fatalError) {
+          while (!fatalError && nextToDispatch - nextToWrite >= maxWindow) await waitForWindow();
+          if (fatalError) break;
+          const idx = nextToDispatch++;
+          if (idx >= totalSubframes) break;
+          await seekPage(worker.page, timestamps[idx]);
+          const buf = await captureFrameBuffer(worker.cdp, opts.captureFormat, opts.jpegQuality);
+          readyBuffers.set(idx, buf);
+          flushOrdered();
+        }
+      } catch (e) {
+        if (!fatalError) fatalError = e;
+        wakeWaiters();
+        throw e;
       }
     }
 
@@ -897,8 +994,9 @@ async function runFullMode(opts, playwrightMod) {
     browser = null;
 
     const probe = probeVideo(opts.out);
-    const vStream = probe.streams.find((s) => s.codec_type === "video");
-    const aStream = probe.streams.find((s) => s.codec_type === "audio");
+    const vStream = (probe.streams || []).find((s) => s.codec_type === "video");
+    if (!vStream) throw new Error(`No video stream found in output MP4: ${opts.out}`);
+    const aStream = (probe.streams || []).find((s) => s.codec_type === "audio");
     const elapsedSec = ((Date.now() - tStart) / 1000).toFixed(2);
     const sizeMB = (Number(probe.format.size) / (1024 * 1024)).toFixed(2);
     const actualFrames = Number(vStream.nb_read_frames);

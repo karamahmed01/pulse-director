@@ -51,9 +51,10 @@ Recommended recoil amplitudes:
 ```js
 function impactShake(t, hitTime, maxPx = 16, dur = 0.28) {
   const dt = t - hitTime;
-  if (dt < 0 || dt > dur) return [0, 0];
-  const amp = Math.exp(-dt * 14) * maxPx;
-  return [Math.sin(dt * 95) * amp, Math.cos(dt * 80) * amp * 0.7];
+  if (dt < -0.004 || dt > dur) return [0, 0];
+  const d = Math.max(0, dt);
+  const amp = Math.exp(-d * 14) * maxPx;
+  return [Math.sin(d * 95) * amp, Math.cos(d * 80) * amp * 0.7];
 }
 ```
 
@@ -94,7 +95,7 @@ When rendering equalizers, waveforms, glowing rings, or reactive typography, rea
 ```js
 function getSpectrumBands(spec, t, fps = 30) {
   const idx = Math.max(0, Math.min(spec.length - 1, Math.round(t * fps)));
-  return spec[idx]; // 12 integers in [0..99], geometrically spaced 90Hz..7500Hz
+  return spec[idx]; // 12 integers in [0..99], geometrically spaced 60Hz..7500Hz
 }
 ```
 

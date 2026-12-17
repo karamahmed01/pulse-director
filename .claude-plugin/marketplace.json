@@ -1,0 +1,20 @@
+{
+  "name": "pulse-director-marketplace",
+  "owner": {
+    "name": "Ahmed Karam",
+    "email": "ahmedkaram.me@gmail.com"
+  },
+  "metadata": {
+    "description": "Pulse Director — Beat-locked editorial film skill for Claude Code and Agent Skills clients",
+    "version": "1.2.0"
+  },
+  "plugins": [
+    {
+      "name": "pulse-director",
+      "source": "./",
+      "description": "Beat-locked, zero-AI-image, code-rendered editorial films via STFT audio DSP + real archives + Chromium/FFmpeg.",
+      "version": "1.2.0",
+      "category": "media"
+    }
+  ]
+}

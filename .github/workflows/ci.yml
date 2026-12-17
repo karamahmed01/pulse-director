@@ -6,12 +6,18 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -28,13 +34,20 @@ jobs:
 
       - name: Run Python syntax & unit test suite
         run: |
-          python3 -m py_compile scripts/*.py
+          python3 -m py_compile skills/pulse-director/scripts/*.py
           python3 -m unittest discover -s tests -v
 
-      - name: Check render.mjs syntax and CLI help
+      - name: Check render.mjs syntax, doctor & offline demo prep
         run: |
-          node --check scripts/render.mjs
-          node scripts/render.mjs --help
+          node --check skills/pulse-director/scripts/render.mjs
+          node skills/pulse-director/scripts/render.mjs --help
+          python3 skills/pulse-director/scripts/doctor.py --help
+          python3 skills/pulse-director/scripts/demo.py --no-render --out-dir /tmp/pulse-demo
 
-      - name: Verify clean skill bundle packaging
-        run: python3 scripts/pack_skill.py --flat --out /tmp/pulse-director-ci.zip
+      - name: Verify clean skill bundle packaging & unpacked test
+        run: |
+          python3 skills/pulse-director/scripts/pack_skill.py --flat --out /tmp/pulse-director-ci.zip
+          mkdir -p /tmp/pulse-unpacked
+          python3 -m zipfile -e /tmp/pulse-director-ci.zip /tmp/pulse-unpacked
+          node --check /tmp/pulse-unpacked/scripts/render.mjs
+          python3 /tmp/pulse-unpacked/scripts/doctor.py --help

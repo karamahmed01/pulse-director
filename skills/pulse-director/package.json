@@ -1,0 +1,40 @@
+{
+  "name": "pulse-director",
+  "version": "1.2.0",
+  "description": "Open-source AI Agent Skill for directing and rendering beat-locked, zero-AI-image editorial films via STFT beat analysis, real media archives, and deterministic Chromium + FFmpeg rendering.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Ahmed Karam <ahmedkaram.me@gmail.com> (https://github.com/karamahmed01)",
+  "homepage": "https://github.com/karamahmed01/pulse-director#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/karamahmed01/pulse-director.git"
+  },
+  "bugs": {
+    "url": "https://github.com/karamahmed01/pulse-director/issues"
+  },
+  "keywords": [
+    "ai-agent-skill",
+    "skill-md",
+    "video-generation",
+    "beat-sync",
+    "ffmpeg",
+    "playwright",
+    "editorial-film",
+    "creative-coding",
+    "audio-dsp"
+  ],
+  "scripts": {
+    "doctor": "python3 scripts/doctor.py",
+    "render": "node scripts/render.mjs",
+    "demo": "python3 scripts/demo.py",
+    "test": "node --check scripts/render.mjs && python3 scripts/doctor.py --help",
+    "pack": "python3 scripts/pack_skill.py"
+  },
+  "dependencies": {
+    "playwright-core": "^1.48.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

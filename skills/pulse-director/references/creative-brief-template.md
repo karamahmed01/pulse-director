@@ -40,4 +40,5 @@
   - Act 1 queries: `<query 1>, <query 2>`
   - Act 2 queries: `<query 3>, <query 4>`
   - Act 3 queries: `<query 5>`
-- **Preferred Sources**: `<cma, aic, wikimedia, nasa, openverse>`
+- **Preferred Sources**: `<cma, loc, wikimedia, nasa, openverse>`
+- **Media License Policy**: `<any (default — full freedom) | open-nc | open (strict commercial CC0/PD/CC-BY)>`

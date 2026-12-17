@@ -1,7 +1,7 @@
 {
   "name": "pulse-director",
-  "version": "1.1.0",
-  "description": "Open-source AI Agent Skill for directing and rendering beat-locked, zero-AI-image editorial films via STFT beat analysis, open media archives, and deterministic Chromium + FFmpeg rendering.",
+  "version": "1.2.0",
+  "description": "Open-source AI Agent Skill for directing and rendering beat-locked, zero-AI-image editorial films via STFT beat analysis, real media archives, and deterministic Chromium + FFmpeg rendering.",
   "type": "module",
   "license": "MIT",
   "author": "Ahmed Karam <ahmedkaram.me@gmail.com> (https://github.com/karamahmed01)",
@@ -25,10 +25,11 @@
     "audio-dsp"
   ],
   "scripts": {
-    "doctor": "python3 scripts/doctor.py",
-    "render": "node scripts/render.mjs",
-    "test": "python3 -m unittest discover -s tests -v && node --check scripts/render.mjs",
-    "pack": "python3 scripts/pack_skill.py"
+    "doctor": "python3 skills/pulse-director/scripts/doctor.py",
+    "render": "node skills/pulse-director/scripts/render.mjs",
+    "demo": "python3 skills/pulse-director/scripts/demo.py",
+    "test": "python3 -m unittest discover -s tests -v && node --check skills/pulse-director/scripts/render.mjs",
+    "pack": "python3 skills/pulse-director/scripts/pack_skill.py"
   },
   "dependencies": {
     "playwright-core": "^1.48.0"

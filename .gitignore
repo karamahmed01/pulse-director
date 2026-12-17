@@ -4,6 +4,8 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+.pytest_cache/
+*.egg-info/
 
 # Working directories & transient renders
 work/
@@ -15,10 +17,13 @@ tmp/
 *.mp4
 *.mov
 *.webm
+*.zip
 !examples/**/demo-preview.mp4
 !examples/**/demo-16x9-preview.mp4
 
-# OS / Editor artifacts
+# Environment / secrets / OS artifacts
+.env
+.env.*
 .DS_Store
 Thumbs.db
 *.log

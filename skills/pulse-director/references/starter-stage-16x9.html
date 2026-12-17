@@ -212,8 +212,8 @@ const BEATS = window.__BEATS_DATA__ || {
   spectrum_12band: []
 };
 
-const PULSES = BEATS.pulses.map((p) => p.tf);
-const STRONG = BEATS.strong_beats.map((b) => b.tf);
+const PULSES = (BEATS.pulses || []).map((p) => p.tf);
+const STRONG = (BEATS.strong_beats || []).map((b) => b.tf);
 const SPEC = BEATS.spectrum_12band || [];
 const FPS = BEATS.fps || 30;
 const BG_ROTS = [-3, 2, -2, 3, -2, 2, -3, 2, -2, 3];
